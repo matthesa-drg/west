@@ -2917,6 +2917,33 @@ def test_topdir_in_workspace(west_init_tmpdir):
     assert cmd('topdir', cwd=str(west_init_tmpdir / 'pytest-foo')).strip() == expected
 
 
+def test_topdir_override(west_init_tmpdir, tmp_path):
+    expected = PurePath(str(west_init_tmpdir)).as_posix()
+    other_workspace = tmp_path / 'other-workspace'
+    (other_workspace / '.west').mkdir(parents=True)
+
+    assert cmd(['-C', west_init_tmpdir, 'topdir'], cwd=other_workspace).strip() == expected
+    assert (
+        cmd(
+            ['-C', Path(west_init_tmpdir).name, 'topdir'],
+            cwd=Path(west_init_tmpdir).parent,
+        ).strip()
+        == expected
+    )
+
+
+def test_topdir_override_invalid(west_init_tmpdir, tmp_path):
+    invalid = tmp_path / 'not-a-workspace'
+    invalid.mkdir()
+
+    exc, _ = cmd_raises(['-C', invalid, 'topdir'], SystemExit, cwd=west_init_tmpdir)
+    assert str(exc.value) == f'west: -C path is not a west workspace: {invalid}'
+
+
+def test_topdir_override_in_help():
+    assert '-C PATH' in cmd('-h')
+
+
 #
 # Helper functions used by the test cases and fixtures.
 #
